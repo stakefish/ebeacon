@@ -21,7 +21,8 @@ server:
   # Breaks Node.js fetch clients; see docs/configuration.md.
   # continueInterval: 5s
   # Go quiet after this long, so clients can give up on a stuck upstream.
-  # continueMaxWait: 60s
+  # Never longer than maxTimeout, so raise that too.
+  # continueMaxWait: 300s
   # CIDRs/IPs whose X-Forwarded-For / X-Real-IP headers are honored for
   # client identification (per-IP rate limiting, sticky sessions). WARNING:
   # when unset, forwarding headers are trusted from ANY peer — a client
