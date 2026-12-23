@@ -16,6 +16,12 @@ server:
   # snapshotQueueTimeout: 5s
   # Optional writable disk directory for one temporary file per snapshot.
   # snapshotSpoolDir: /data
+  # Send "100 Continue" this often while a client waits on an upstream, so its
+  # read timeout does not fire. Off by default. Set it below that timeout.
+  # Breaks Node.js fetch clients; see docs/configuration.md.
+  # continueInterval: 5s
+  # Go quiet after this long, so clients can give up on a stuck upstream.
+  # continueMaxWait: 60s
   # CIDRs/IPs whose X-Forwarded-For / X-Real-IP headers are honored for
   # client identification (per-IP rate limiting, sticky sessions). WARNING:
   # when unset, forwarding headers are trusted from ANY peer — a client

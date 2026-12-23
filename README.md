@@ -170,7 +170,7 @@ Unknown YAML fields are rejected to catch misspellings. Network and upstream IDs
 
 | Section          | Purpose                                                                                                                                        |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| **server**       | `host`, `port`, `maxTimeout`, `enableGzip`, `enableZstd`, `maxResponseBodyBytes`, `trustedProxies`                                                           |
+| **server**       | `host`, `port`, `maxTimeout`, `enableGzip`, `enableZstd`, `maxResponseBodyBytes`, `continueInterval`, `continueMaxWait`, `trustedProxies`                                                           |
 | **cors**         | `allowedOrigins`, `allowedMethods`, `allowedHeaders`, `exposedHeaders`, `allowCredentials`, `maxAge` for browser access                        |
 | **failsafe**     | `timeout`, `retry`, `hedge`, `circuitBreaker`, `consensus` — global defaults merged per network; see docs                                      |
 | **health**       | `checkInterval`, `finalityInterval`, `maxSyncDistance`, `followDistance`, `maxHeadDistance` — sync/finality polling and degradation thresholds |

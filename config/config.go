@@ -84,6 +84,12 @@ type ServerConfig struct {
 	// honored for client identification. Unset = trust all (legacy), which
 	// is spoofable when eBeacon is exposed directly to clients.
 	TrustedProxies []string `yaml:"trustedProxies"`
+	// ContinueInterval sends an interim "100 Continue" this often while a
+	// client waits on an upstream, so its read timeout does not fire. 0 = off.
+	ContinueInterval time.Duration `yaml:"continueInterval"`
+	// ContinueMaxWait stops the interim lines after this long, so clients can
+	// still time out on a stuck upstream. Default 60s.
+	ContinueMaxWait time.Duration `yaml:"continueMaxWait"`
 }
 
 type DebugLoggingConfig struct {
@@ -488,6 +494,9 @@ func (c *Config) applyDefaults() {
 	}
 	if c.Server.MaxResponseBodyBytes == 0 {
 		c.Server.MaxResponseBodyBytes = 2 << 30
+	}
+	if c.Server.ContinueMaxWait == 0 {
+		c.Server.ContinueMaxWait = 60 * time.Second
 	}
 	applyDebugLoggingDefaults(&c.DebugLogging)
 	if c.Health.CheckInterval == 0 {
@@ -938,6 +947,9 @@ func validateServer(s ServerConfig) error {
 	}
 	if s.MaxResponseBodyBytes <= 0 {
 		return fmt.Errorf("server.maxResponseBodyBytes must be > 0")
+	}
+	if s.ContinueInterval < 0 || s.ContinueMaxWait < s.ContinueInterval {
+		return fmt.Errorf("server.continueInterval must be nonnegative and no longer than server.continueMaxWait")
 	}
 	for i, tp := range s.TrustedProxies {
 		v := strings.TrimSpace(tp)

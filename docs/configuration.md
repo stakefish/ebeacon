@@ -31,6 +31,8 @@ Use top-level `networks:` and optionally top-level `auth:`. Let HAProxy rewrite 
 - `server.enableGzip`: defaults to enabled when omitted
 - `server.enableZstd`: defaults to enabled when omitted
 - `server.maxResponseBodyBytes`: `2147483648` (2 GiB)
+- `server.continueInterval`: `0` (off)
+- `server.continueMaxWait`: `60s`; must not be shorter than `server.continueInterval`
 - `server.trustedProxies`: unset (forwarding headers trusted from any peer — see [`server`](#server))
 - `pprof.enabled`: `false`
 - `pprof.host`: `127.0.0.1`
@@ -99,6 +101,17 @@ server:
 `enableZstd` lets eBeacon answer `Accept-Encoding: zstd` with zstd. eBeacon prefers zstd when gzip and zstd have equal quality values. Upstream requests use gzip when enabled and identity otherwise.
 
 `maxResponseBodyBytes` caps how much of an upstream response body (after gzip decompression) eBeacon buffers. Large beacon states can approach 1 GiB as JSON; the cap bounds memory against oversized or decompression-bomb responses from a misbehaving upstream. Over-limit responses surface to the client as `502`.
+
+`continueInterval` keeps slow requests alive for clients with a short read timeout. eBeacon buffers a whole upstream response before it answers. While it waits, it sends an HTTP `100 Continue` line at this interval, which restarts the read timeout of clients such as Python `requests`. The final status, headers and body do not change. Set it below the client's read timeout, for example `5s` for a 10-second timeout. The default `0` turns it off.
+
+`continueMaxWait` stops those lines after this long. It never runs longer than `maxTimeout`. eBeacon cannot tell a slow upstream from a stuck one, so past this point clients time out as usual. Set it above your slowest healthy response.
+
+Limits of `continueInterval`:
+
+- Node.js `fetch` fails any request that receives an interim line. Leave this setting off if such clients use this instance. Node's `http` module is not affected.
+- It does not help clients that set one deadline for the whole request, or Go clients that set `ResponseHeaderTimeout`.
+- Go clients built with a version before 1.24 reject a response after more than five interim lines.
+- HTTP/1.0 clients never receive interim lines. A proxy between the client and eBeacon may drop them.
 
 `trustedProxies` lists CIDRs or IPs whose `X-Forwarded-For` / `X-Real-IP` headers are honored when deriving the client IP for per-IP rate limiting and sticky sessions. When set, the `X-Forwarded-For` chain is walked right-to-left past trusted hops, so a client cannot spoof its own address. **When unset, forwarding headers are trusted from any peer** — fine behind a proxy that overwrites them, but spoofable if eBeacon is exposed directly to clients. See [Operations: Deployment topology](operations.md#deployment-topology).
 

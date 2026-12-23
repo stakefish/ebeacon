@@ -253,6 +253,9 @@ type Network struct {
 
 	// maxTimeout bounds detached multiplexed executions (server.maxTimeout).
 	maxTimeout time.Duration
+	// See startHeartbeat (server.continueInterval, server.continueMaxWait).
+	continueInterval time.Duration
+	continueMaxWait  time.Duration
 
 	reqTotal            *prometheus.CounterVec
 	reqByMethod         *prometheus.CounterVec
@@ -319,6 +322,8 @@ func New(cfg *config.NetworkConfig, globalCfg *config.Config) (*Network, error) 
 		maxResponseBytes: globalCfg.Server.MaxResponseBodyBytes,
 		maxTimeout:       globalCfg.Server.MaxTimeout,
 		snapshotSpoolDir: globalCfg.Server.SnapshotSpoolDir,
+		continueInterval: globalCfg.Server.ContinueInterval,
+		continueMaxWait:  min(globalCfg.Server.ContinueMaxWait, globalCfg.Server.MaxTimeout),
 	}
 
 	cr, err := compileRouting(&cfg.Routing)
@@ -644,6 +649,10 @@ func (n *Network) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if snapshot && n.Snapshots != nil {
 		fs.Hedge = nil
 	}
+
+	// Sends interim lines until the code below first touches w.
+	w, stopHeartbeat := startHeartbeat(w, r, n.continueInterval, n.continueMaxWait)
+	defer stopHeartbeat()
 
 	// Request multiplexing: deduplicate identical concurrent GET/HEAD requests.
 	var resp *http.Response
